@@ -1,6 +1,6 @@
 # Pixel-Level Insulator Fault Diagnosis
 
-Research code for **A Soft Computing-Driven Framework for Pixel-Level Insulator Fault Diagnosis and Mask-Based Visual Condition Characterization for Industry 5.0 Power Line Inspection** (Applied Soft Computing).
+Research code for **A Soft Computing-Driven Framework for Pixel-Level Insulator Fault Diagnosis and Mask-Based Visual Condition Characterization for Industry 5.0 Power Line Inspection**.
 
 This repository provides the proposed MQOM, MCCGA and MLF implementations and the baseline and proposed model configurations. It extends the Mask RT-DETR implementation in PaddleDetection; the original framework and evaluation tools are obtained separately.
 
@@ -17,7 +17,7 @@ python -m pip install -r "$RELEASE/requirements.txt"
 python -m pip install --no-deps -e .
 cp -R "$RELEASE/ppdet/." ppdet/
 cp "$RELEASE/tools/train.py" tools/train.py
-cp -R "$RELEASE/configs/asoc" configs/
+cp "$RELEASE/configs/"*.yml configs/
 ```
 
 Use a separate clean checkout for the original baseline. The provided overlay enables all three proposed modules.
@@ -37,22 +37,22 @@ dataset/IDRD/
     instances_test.json
 ```
 
-Modify the dataset paths in `configs/asoc/proposed.yml` as needed. The paper describes the external CID and Magnetic Tile datasets and their split counts. This release focuses on the main IDRD model; it does not duplicate the raw datasets or include the exact external-dataset split manifests.
+Modify the dataset paths in `configs/proposed.yml` as needed. The supplied configurations target IDRD. For other datasets, set the class count and COCO dataset paths accordingly.
 
 ## Training and evaluation
 
 ```bash
-python tools/train.py -c configs/asoc/proposed.yml --eval
-python tools/eval.py -c configs/asoc/proposed.yml \
-    -o weights=output/asoc_proposed/best_model.pdparams
-python tools/infer.py -c configs/asoc/proposed.yml \
-    -o weights=output/asoc_proposed/best_model.pdparams \
+python tools/train.py -c configs/proposed.yml --eval
+python tools/eval.py -c configs/proposed.yml \
+    -o weights=output/proposed/best_model.pdparams
+python tools/infer.py -c configs/proposed.yml \
+    -o weights=output/proposed/best_model.pdparams \
     --infer_img=/path/to/image.jpg
 ```
 
 The main configuration uses 150 epochs, batch size 8, AdamW and 640 × 640 evaluation inputs. The default evaluation split is validation; for IDRD test-set evaluation, change `EvalDataset.image_dir` to `test` and `EvalDataset.anno_path` to `annotations/instances_test.json`. Select the checkpoint corresponding to the reported experiment. No trained checkpoints are included.
 
-For the module-free baseline, use a clean upstream checkout with the supplied seed-aware training entry point and run `python tools/train.py -c configs/asoc/baseline.yml --eval`. Do not copy the proposed model overlay into the baseline checkout. The following schedule was used for the controlled 30-epoch continuation, initializing each variant from the same baseline checkpoint rather than resuming optimizer state:
+For the module-free baseline, use a clean upstream checkout with the supplied seed-aware training entry point and run `python tools/train.py -c configs/baseline.yml --eval`. Do not copy the proposed model overlay into the baseline checkout. The following schedule was used for the controlled 30-epoch continuation, initializing each variant from the same baseline checkpoint rather than resuming optimizer state:
 
 ```yaml
 epoch: 30
@@ -69,10 +69,10 @@ LearningRate:
     steps: 1000
 ```
 
-Set a distinct output directory for each run. The training entry point accepts an explicit random seed via `EXPERIMENT_SEED`; the recorded repeated-run directory labels are 3407, 3408 and 3409. The command history confirms explicit settings for 3407 and 3408; the 3409 setting still requires confirmation. For example:
+Set a distinct output directory for each run. To specify a random seed, set `EXPERIMENT_SEED` before training (for example, 3407):
 
 ```bash
-EXPERIMENT_SEED=3407 python tools/train.py -c configs/asoc/proposed.yml --eval
+EXPERIMENT_SEED=3407 python tools/train.py -c configs/proposed.yml --eval
 ```
 
 ## Implementation
@@ -86,5 +86,3 @@ Select only the corresponding group of files when reproducing single-component v
 ## Acknowledgements
 
 The implementation builds on [PaddleDetection](https://github.com/PaddlePaddle/PaddleDetection), Mask RT-DETR, and the cascaded group attention work in [EfficientViT](https://github.com/microsoft/Cream/tree/main/EfficientViT). Original source notices and the upstream license are retained.
-
-> Review status: Python syntax and configuration equivalence have been checked statically. The exact upstream revision availability, GPU execution in a fresh checkout, and remaining seed/split details have not yet been independently verified.
